@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PARADOX v2 — Digital Privacy & OSINT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:      #080808;
+      --bg2:     #0f0f0f;
+      --surface: #111111;
+      --border:  #242424;
+      --accent:  #00aa66;
+      --accent2: #00ff88;
+      --aclite:  #004433;
+      --text:    #e2e2e2;
+      --dim:     #555;
+      --muted:   #2a2a2a;
+      --danger:  #cc1111;
+      --warn:    #cc8800;
+      --info:    #2266cc;
+    }
+    .shred-mode {
+      --accent:  #cc1111;
+      --accent2: #ff3333;
+      --aclite:  #330000;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Share Tech Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* CRT scanlines */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 999;
+      background: repeating-linear-gradient(to bottom, transparent 0, transparent 2px, rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px);
+    }
+
+    /* Vignette */
+    body::after {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 998;
+      background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%);
+    }
+
+    .wrap { max-width: 920px; margin: 0 auto; padding: 44px 22px 80px; position: relative; z-index: 1; }
+
+    /* ─── HEADER ─── */
+    header { text-align: center; margin-bottom: 52px; }
+
+    .logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(52px, 10vw, 100px);
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      color: var(--text);
+      display: inline-block;
+      position: relative;
+      line-height: 1;
+    }
+    .logo::before {
+      content: 'PARADOX';
+      position: absolute; inset: 0;
+      color: var(--accent);
+      clip-path: polygon(0 38%, 100% 38%, 100% 52%, 0 52%);
+      transform: translateX(-4px);
+      animation: glitch 5s infinite;
+    }
+    .logo::after {
+      content: 'PARADOX';
+      position: absolute; inset: 0;
+      color: #1144cc;
+      clip-path: polygon(0 60%, 100% 60%, 100% 70%, 0 70%);
+      transform: translateX(4px);
+      opacity: 0.55;
+      animation: glitch 5s infinite 0.12s;
+    }
+    @keyframes glitch {
+      0%,88%,100% { opacity: 0; }
+      89% { opacity: 1; transform: translateX(-5px); }
+      91% { transform: translateX(5px); }
+      93% { opacity: 0; }
+    }
+
+    .tagline {
+      font-family: 'VT323', monospace;
+      font-size: 19px;
+      color: var(--dim);
+      letter-spacing: 0.14em;
+      margin-top: 14px;
+    }
+    .tagline b { color: var(--accent2); font-weight: normal; }
+    .rule { border: none; border-top: 1px solid var(--border); max-width: 360px; margin: 18px auto; }
+    .sub { font-size: 13px; color: #333; letter-spacing: 0.1em; }
+
+    /* ─── MODE TOGGLE ─── */
+    .mode-row { display: flex; justify-content: center; gap: 0; margin-bottom: 36px; }
+    .mbtn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--dim);
+      font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.2em; padding: 12px 34px; cursor: pointer; transition: all 0.2s;
+    }
+    .mbtn:first-child { border-radius: 3px 0 0 3px; border-right: none; }
+    .mbtn:last-child  { border-radius: 0 3px 3px 0; }
+    .mbtn.on { background: var(--aclite); color: var(--accent2); border-color: var(--accent); }
+    .mbtn:hover:not(.on) { background: #161616; color: var(--text); }
+
+    .mode-hint {
+      text-align: center; font-size: 12px; color: var(--dim);
+      letter-spacing: 0.06em; min-height: 18px; margin-bottom: 30px; transition: all 0.25s;
+    }
+
+    /* ─── INPUT ─── */
+    .input-row { display: flex; }
+    .pfx {
+      background: var(--aclite); border: 1px solid var(--accent); border-right: none;
+      color: var(--accent2); padding: 0 16px; font-size: 18px;
+      display: flex; align-items: center; border-radius: 3px 0 0 3px; user-select: none;
+    }
+    .qinput {
+      flex: 1; background: var(--surface); border: 1px solid var(--border); border-right: none;
+      color: var(--text); font-family: 'Share Tech Mono', monospace; font-size: 17px;
+      padding: 13px 16px; outline: none; caret-color: var(--accent2);
+    }
+    .qinput::placeholder { color: var(--muted); }
+    .qinput:focus { border-color: var(--accent); }
+    .gobtn {
+      background: var(--accent); border: 1px solid var(--accent); color: #000;
+      font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.18em; padding: 0 26px; cursor: pointer;
+      border-radius: 0 3px 3px 0; transition: all 0.2s; white-space: nowrap;
+    }
+    .gobtn:hover { filter: brightness(1.15); }
+    .gobtn:active { transform: scale(0.97); }
+    .gobtn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* input type badge */
+    .itype-row { margin-top: 8px; min-height: 22px; }
+    .itype-badge {
+      display: inline-block; font-size: 11px; padding: 3px 10px;
+      border-radius: 2px; letter-spacing: 0.1em; border: 1px solid var(--border);
+      color: var(--dim); background: var(--surface);
+    }
+    .itype-badge.active { border-color: var(--accent); color: var(--accent2); background: var(--aclite); }
+
+    /* ─── SCAN TAGS ─── */
+    .tags { display: flex; flex-wrap: wrap; gap: 7px; margin: 16px 0 28px; }
+    .tag {
+      background: var(--surface); border: 1px solid var(--border); color: var(--dim);
+      font-size: 10px; letter-spacing: 0.12em; padding: 6px 14px;
+      border-radius: 2px; cursor: pointer; transition: all 0.18s; user-select: none;
+    }
+    .tag.on { border-color: var(--accent); color: var(--accent2); background: var(--aclite); }
+    .tag:hover:not(.on) { border-color: #444; color: var(--text); }
+
+    /* ─── ERROR ─── */
+    .errmsg {
+      background: #0d0000; border: 1px solid #330000; color: #ff5555;
+      padding: 11px 15px; border-radius: 3px; font-size: 13px; display: none; margin-bottom: 16px;
+    }
+    .errmsg.show { display: block; }
+
+    /* ─── RESULTS ─── */
+    .results { display: none; flex-direction: column; gap: 14px; }
+    .results.show { display: flex; }
+
+    .term {
+      background: #060606; border: 1px solid #181818; border-radius: 3px;
+      padding: 14px 16px; font-size: 11px; line-height: 2.1; max-height: 180px;
+      overflow-y: auto; color: #333;
+    }
+    .tl { display: block; }
+    .tl.i { color: #3366cc; } .tl.s { color: #009955; } .tl.d { color: #cc2222; }
+    .tl.w { color: #996600; } .tl.m { color: #2a2a2a; }
+
+    .statusbar {
+      display: flex; align-items: center; gap: 10px; padding: 10px 15px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); font-size: 12px; color: var(--dim);
+    }
+    .sdot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+      animation: blink 0.9s infinite;
+    }
+    .sdot.done { animation: none; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+    /* ─── CARDS ─── */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 3px; animation: fadein 0.28s ease; overflow: hidden; }
+    @keyframes fadein { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:translateY(0)} }
+
+    .cheader {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 17px; cursor: pointer; transition: background 0.15s;
+    }
+    .cheader:hover { background: #161616; }
+
+    .ctitle { display: flex; align-items: center; gap: 10px; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 0.14em; color: var(--text); }
+    .cico { font-size: 15px; }
+    .cbadge {
+      font-size: 11px; padding: 3px 10px; border-radius: 2px;
+      font-family: 'Share Tech Mono', monospace; letter-spacing: 0.05em;
+    }
+    .bd { background:#200000;color:#ff5555;border:1px solid #550000; }
+    .bs { background:#002211;color:#00ff88;border:1px solid #006644; }
+    .bw { background:#221100;color:#ffaa00;border:1px solid #664400; }
+    .bi { background:#001133;color:#4488ff;border:1px solid #224477; }
+    .bl { background:#1a1a1a;color:#555;border:1px solid #333; }
+
+    .chev { color: var(--dim); font-size: 10px; transition: transform 0.2s; }
+    .cheader.open .chev { transform: rotate(180deg); }
+
+    .cbody { padding: 16px; display: none; border-top: 1px solid var(--border); }
+    .cbody.open { display: block; }
+
+    /* row inside a card */
+    .crow {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 9px 0; border-bottom: 1px solid #161616; font-size: 13px;
+    }
+    .crow:last-child { border-bottom: none; }
+    .clabel { color: var(--dim); min-width: 140px; flex-shrink: 0; font-size: 12px; }
+    .cval { color: var(--text); word-break: break-all; }
+    .cval a { color: var(--accent2); text-decoration: none; }
+    .cval a:hover { text-decoration: underline; }
+
+    /* flags */
+    .flag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 2px; margin-right: 4px; }
+    .flag.yes { background:#220000;color:#ff5555;border:1px solid #440000; }
+    .flag.no  { background:#001a0d;color:#00cc66;border:1px solid #004422; }
+    .flag.unk { background:#111;color:#555;border:1px solid #222; }
+
+    /* username grid */
+    .ugrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 7px; }
+    .uitem {
+      padding: 9px 11px; border-radius: 2px; border: 1px solid;
+      font-size: 11px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .uitem.found { border-color: #550000; background: #110000; color: #ff6666; }
+    .uitem.nope  { border-color: #1a1a1a; background: #0a0a0a; color: #333; }
+
+    /* breach */
+    .bcard { padding: 11px; border: 1px solid #330000; background: #0b0000; border-radius: 3px; margin-bottom: 8px; }
+    .bname { color: #ff4444; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 0.1em; margin-bottom: 5px; }
+    .bdetail { font-size: 12px; color: var(--dim); line-height: 1.65; }
+    .bdetail span { color: var(--text); }
+
+    /* removal links */
+    .rlink {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 13px; border: 1px solid var(--border); border-radius: 3px;
+      margin-bottom: 6px; transition: all 0.18s;
+    }
+    .rlink:hover { border-color: var(--accent); background: var(--aclite); }
+    .rlink-name { font-size: 13px; color: var(--text); }
+    .rlink-cat  { font-size: 11px; color: var(--dim); }
+    .rlink a { font-size: 11px; color: var(--accent2); text-decoration: none; font-family:'Orbitron',sans-serif; letter-spacing:0.1em; }
+
+    /* web results */
+    .witem { padding: 10px 0; border-bottom: 1px solid #161616; }
+    .witem:last-child { border-bottom: none; }
+    .wtitle { font-size: 13px; margin-bottom: 4px; }
+    .wsnip  { font-size: 12px; color: var(--dim); line-height: 1.5; }
+    .wurl   { font-size: 11px; color: #333; margin-top: 3px; }
+
+    /* ig profile */
+    .ig-profile { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 14px; }
+    .ig-pic { width: 80px; height: 80px; border-radius: 50%; border: 2px solid var(--accent); object-fit: cover; flex-shrink: 0; }
+    .ig-pic-placeholder { width: 80px; height: 80px; border-radius: 50%; border: 2px solid var(--border); background: var(--muted); display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 28px; flex-shrink: 0; }
+    .ig-stats { display: flex; gap: 22px; margin-top: 10px; }
+    .ig-stat { text-align: center; }
+    .ig-stat .val { font-size: 18px; font-family: 'Orbitron', sans-serif; color: var(--accent2); }
+    .ig-stat .lbl { font-size: 10px; color: var(--dim); letter-spacing: 0.1em; }
+
+    /* map link */
+    .mapbtn {
+      display: inline-block; margin-top: 10px;
+      background: var(--aclite); border: 1px solid var(--accent); color: var(--accent2);
+      font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 0.14em;
+      padding: 7px 16px; text-decoration: none; border-radius: 2px; transition: all 0.2s;
+    }
+    .mapbtn:hover { filter: brightness(1.2); }
+
+    /* empty state */
+    .empty { text-align: center; padding: 80px 24px; }
+    .empty .big { font-family: 'VT323', monospace; font-size: 72px; color: #181818; }
+    .empty p { font-size: 12px; color: #2a2a2a; letter-spacing: 0.12em; margin-top: 10px; }
+
+    footer { text-align: center; margin-top: 60px; padding: 18px; border-top: 1px solid var(--border); color: #1c1c1c; font-size: 11px; letter-spacing: 0.1em; }
+    footer b { color: #333; }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">PARADOX</div>
+    <div class="tagline">DIGITAL PRIVACY &amp; <b>OSINT</b> TOOL — v2.0</div>
+    <hr class="rule">
+    <div class="sub">THE SAME WEAPON THAT EXPOSES YOU &nbsp;·&nbsp; PROTECTS YOU</div>
+  </header>
+
+  <!-- MODE -->
+  <div class="mode-row">
+    <button class="mbtn on" id="btn-hunt" onclick="setMode('hunt')">⚡ HUNT MODE</button>
+    <button class="mbtn"    id="btn-shred" onclick="setMode('shred')">🔥 SHRED MODE</button>
+  </div>
+  <div class="mode-hint" id="mode-hint">HUNT MODE — Track your digital footprint. Find where your information lives.</div>
+
+  <!-- INPUT -->
+  <div class="input-row">
+    <div class="pfx">›_</div>
+    <input class="qinput" id="qinput" type="text" spellcheck="false" autocomplete="off"
+      placeholder="Name, username, email, IP, phone, or domain..." />
+    <button class="gobtn" id="gobtn" onclick="run()">EXECUTE</button>
+  </div>
+
+  <div class="itype-row">
+    <span class="itype-badge" id="itype-badge">detecting input type...</span>
+  </div>
+
+  <!-- SCAN TAGS -->
+  <div class="tags" id="tags">
+    <div class="tag on" data-t="breach"    onclick="toggleTag(this)">🔴 BREACH CHECK</div>
+    <div class="tag on" data-t="username"  onclick="toggleTag(this)">👤 USERNAME HUNT</div>
+    <div class="tag on" data-t="broker"    onclick="toggleTag(this)">🗂 DATA BROKERS</div>
+    <div class="tag"    data-t="google"    onclick="toggleTag(this)">🌐 WEB FOOTPRINT</div>
+    <div class="tag on" data-t="ip"        onclick="toggleTag(this)">🌍 IP GEOLOCATE</div>
+    <div class="tag on" data-t="phone"     onclick="toggleTag(this)">📱 PHONE INTEL</div>
+    <div class="tag on" data-t="instagram" onclick="toggleTag(this)">📸 INSTAGRAM OSINT</div>
+    <div class="tag on" data-t="whois"     onclick="toggleTag(this)">🔍 DOMAIN WHOIS</div>
+  </div>
+
+  <div class="errmsg" id="errmsg"></div>
+
+  <!-- RESULTS -->
+  <div class="results" id="results">
+    <div class="term" id="term"></div>
+    <div class="statusbar">
+      <div class="sdot" id="sdot"></div>
+      <span id="stxt">Initializing...</span>
+    </div>
+    <div id="cards"></div>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div class="empty" id="empty">
+    <div class="big">[ ? ]</div>
+    <p>ENTER A TARGET · SELECT SCAN TYPES · EXECUTE</p>
+  </div>
+
+  <footer>PARADOX v2 &mdash; <b>EDUCATIONAL & CYBERSECURITY USE ONLY</b> &mdash; USE RESPONSIBLY</footer>
+</div>
+
+<script>
+let mode = 'hunt';
+let busy = false;
+let active = new Set(['breach','username','broker','ip','phone','instagram','whois']);
+
+const TYPE_LABELS = {email:'EMAIL ADDRESS', ip:'IP ADDRESS', phone:'PHONE NUMBER', domain:'DOMAIN NAME', username:'USERNAME / NAME'};
+
+// ─── MODE ───
+function setMode(m) {
+  mode = m;
+  document.body.className = m === 'shred' ? 'shred-mode' : '';
+  document.getElementById('btn-hunt').classList.toggle('on', m === 'hunt');
+  document.getElementById('btn-shred').classList.toggle('on', m === 'shred');
+  document.getElementById('mode-hint').textContent = m === 'hunt'
+    ? 'HUNT MODE — Track your digital footprint. Find where your information lives.'
+    : 'SHRED MODE — Locate exposed data and get direct removal/opt-out links.';
+  document.getElementById('gobtn').textContent = m === 'hunt' ? 'EXECUTE' : 'SHRED';
+}
+
+// ─── TAGS ───
+function toggleTag(el) {
+  const t = el.dataset.t;
+  active.has(t) ? (active.delete(t), el.classList.remove('on')) : (active.add(t), el.classList.add('on'));
+}
+
+// ─── INPUT TYPE DETECTION (client-side preview) ───
+function guessType(v) {
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return 'email';
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(v)) return 'ip';
+  if (/^[\d\s\-\(\)\+]{7,15}$/.test(v) && /\d{7}/.test(v.replace(/\D/g,''))) return 'phone';
+  if (/^[a-zA-Z0-9][a-zA-Z0-9\-\.]+\.[a-zA-Z]{2,}$/.test(v) && !v.includes('/')) return 'domain';
+  return 'username';
+}
+
+document.getElementById('qinput').addEventListener('input', function() {
+  const v = this.value.trim();
+  const badge = document.getElementById('itype-badge');
+  if (!v) { badge.textContent = 'detecting input type...'; badge.className = 'itype-badge'; return; }
+  const t = guessType(v);
+  badge.textContent = '⬡ DETECTED: ' + TYPE_LABELS[t];
+  badge.className = 'itype-badge active';
+});
+
+document.getElementById('qinput').addEventListener('keydown', e => { if(e.key==='Enter') run(); });
+
+// ─── TERMINAL LOG ───
+function log(msg, cls='m') {
+  const t = document.getElementById('term');
+  const s = document.createElement('span');
+  s.className = `tl ${cls}`;
+  const now = new Date().toLocaleTimeString('en-US',{hour12:false});
+  s.textContent = `[${now}] ${msg}`;
+  t.appendChild(s);
+  t.scrollTop = t.scrollHeight;
+}
+
+function setStatus(txt, done=false) {
+  document.getElementById('stxt').textContent = txt;
+  document.getElementById('sdot').classList.toggle('done', done);
+}
+
+// ─── CARD HELPERS ───
+function card(id, ico, title, badge, bc, bodyHTML) {
+  return `<div class="card" id="c-${id}">
+    <div class="cheader" onclick="tog('${id}',this)">
+      <div class="ctitle"><span class="cico">${ico}</span>${title}</div>
+      <div style="display:flex;align-items:center;gap:9px">
+        <span class="cbadge ${bc}" id="badge-${id}">${badge}</span>
+        <span class="chev">▼</span>
+      </div>
+    </div>
+    <div class="cbody" id="body-${id}">${bodyHTML}</div>
+  </div>`;
+}
+
+function tog(id, hdr) {
+  document.getElementById(`body-${id}`).classList.toggle('open');
+  hdr.classList.toggle('open');
+}
+
+function openCard(id) {
+  setTimeout(()=>{
+    const b = document.getElementById(`body-${id}`);
+    const h = document.querySelector(`#c-${id} .cheader`);
+    if(b && !b.classList.contains('open')){ b.classList.add('open'); h&&h.classList.add('open'); }
+  }, 120);
+}
+
+function row(label, val) {
+  return `<div class="crow"><span class="clabel">${label}</span><span class="cval">${val}</span></div>`;
+}
+
+function flag(cond, yes='YES', no='NO') {
+  if(cond===null||cond===undefined) return `<span class="flag unk">UNKNOWN</span>`;
+  return cond ? `<span class="flag yes">⚠ ${yes}</span>` : `<span class="flag no">✓ ${no}</span>`;
+}
+
+function strip(html) { const d=document.createElement('div');d.innerHTML=html;return d.textContent||''; }
+
+// ─── MAIN RUN ───
+async function run() {
+  const query = document.getElementById('qinput').value.trim();
+  if (!query) { showErr('Please enter a target to scan.'); return; }
+  if (!active.size) { showErr('Please select at least one scan type.'); return; }
+  if (busy) return;
+
+  busy = true;
+  hideErr();
+  document.getElementById('empty').style.display = 'none';
+  document.getElementById('results').classList.add('show');
+  document.getElementById('term').innerHTML = '';
+  document.getElementById('cards').innerHTML = '';
+  document.getElementById('gobtn').disabled = true;
+
+  log(`Target: "${query}"`, 'i');
+  log(`Mode: ${mode.toUpperCase()} | Scans: ${[...active].join(', ').toUpperCase()}`, 'i');
+  log('Initiating PARADOX scan sequence...', 'm');
+  setStatus('Scanning...');
+
+  try {
+    const params = new URLSearchParams({ query, mode, scans: [...active].join(',') });
+    const resp = await fetch(`/api/scan?${params}`);
+    if (!resp.ok) throw new Error(`Server error ${resp.status}`);
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error);
+
+    renderAll(data, query);
+    log(`Scan complete — ${data.total_findings} finding(s).`, 's');
+    setStatus(`Scan complete — ${data.total_findings} finding(s)`, true);
+
+  } catch(err) {
+    log(`ERROR: ${err.message}`, 'd');
+    showErr(`Scan failed: ${err.message}. Make sure the PARADOX Python server is running on port 5000.`);
+    setStatus('Scan failed', true);
+  }
+
+  busy = false;
+  document.getElementById('gobtn').disabled = false;
+}
+
+function renderAll(data, query) {
+  const cont = document.getElementById('cards');
+
+  // ── IP GEOLOCATION ──
+  if (data.ip_data !== undefined) {
+    if (data.ip_data) {
+      const d = data.ip_data;
+      log(`IP Geolocation: ${d.city}, ${d.country} | ISP: ${d.isp}`, 's');
+      const html =
+        row('IP Address', d.ip) +
+        row('Country', `${d.country} (${d.code})`) +
+        row('Region', d.region) +
+        row('City', d.city) +
+        row('ZIP', d.zip || 'N/A') +
+        row('Coordinates', `${d.lat}, ${d.lon}`) +
+        row('Timezone', d.timezone) +
+        row('ISP', d.isp) +
+        row('Organisation', d.org) +
+        row('ASN', d.asn) +
+        row('Mobile IP', flag(d.mobile, 'MOBILE','NOT MOBILE')) +
+        row('Proxy/VPN', flag(d.proxy, 'PROXY DETECTED','CLEAN')) +
+        row('Hosting/DC', flag(d.hosting, 'HOSTING IP','RESIDENTIAL')) +
+        `<a class="mapbtn" href="${d.map_url}" target="_blank">🗺 VIEW ON MAP ↗</a>`;
+
+      cont.innerHTML += card('ip','🌍','IP GEOLOCATION','LOCATED','bs', html);
+      openCard('ip');
+    } else {
+      log(`IP lookup: ${data.ip_note || 'failed'}`, 'w');
+      cont.innerHTML += card('ip','🌍','IP GEOLOCATION', data.ip_note ? 'NOTE' : 'N/A','bl',
+        `<div class="crow"><span class="cval" style="color:var(--dim)">${data.ip_note || 'Enter an IP address to use this feature.'}</span></div>`);
+    }
+  }
+
+  // ── PHONE INTEL ──
+  if (data.phone_data !== undefined) {
+    if (data.phone_data) {
+      const d = data.phone_data;
+      log(`Phone: ${d.intl} | ${d.country} | ${d.line_type} | Carrier: ${d.carrier}`, 's');
+      const html =
+        row('Input', d.input) +
+        row('E.164 Format', d.e164) +
+        row('International', d.intl) +
+        row('Local Format', d.local) +
+        row('Valid Number', flag(d.valid, 'VALID','INVALID')) +
+        row('Country', d.country) +
+        row('Region Code', d.region) +
+        row('Dialing Code', d.dial_code) +
+        row('Carrier / Op.', d.carrier) +
+        row('Line Type', `<span style="color:var(--accent2)">${d.line_type}</span>`) +
+        row('Timezone(s)', d.timezones.join(', ') || 'Unknown');
+      cont.innerHTML += card('phone','📱','PHONE INTELLIGENCE', d.valid ? 'VALID NUMBER' : 'INVALID', d.valid?'bw':'bl', html);
+      openCard('phone');
+    } else {
+      log(`Phone: ${data.phone_note || 'N/A'}`, 'w');
+      cont.innerHTML += card('phone','📱','PHONE INTELLIGENCE','N/A','bl',
+        `<div class="crow"><span class="cval" style="color:var(--dim)">${data.phone_note || 'Enter a phone number to use this feature.'}</span></div>`);
+    }
+  }
+
+  // ── INSTAGRAM OSINT ──
+  if (data.ig_data !== undefined) {
+    if (data.ig_data) {
+      const d = data.ig_data;
+      log(`Instagram: @${d.username} — ${d.is_private?'PRIVATE':'PUBLIC'} account`, d.is_private?'w':'s');
+      const pic = d.profile_pic
+        ? `<img class="ig-pic" src="${d.profile_pic}" alt="profile" onerror="this.style.display='none'">`
+        : `<div class="ig-pic-placeholder">👤</div>`;
+      const statsHtml = [
+        d.followers ? `<div class="ig-stat"><div class="val">${d.followers}</div><div class="lbl">FOLLOWERS</div></div>` : '',
+        d.following ? `<div class="ig-stat"><div class="val">${d.following}</div><div class="lbl">FOLLOWING</div></div>` : '',
+        d.posts     ? `<div class="ig-stat"><div class="val">${d.posts}</div><div class="lbl">POSTS</div></div>` : '',
+      ].filter(Boolean).join('');
+
+      const html = `
+        <div class="ig-profile">
+          ${pic}
+          <div>
+            <div style="font-family:'Orbitron',sans-serif;font-size:14px;margin-bottom:6px">@${d.username}</div>
+            ${d.display_name ? `<div style="color:var(--dim);font-size:13px;margin-bottom:4px">${d.display_name}</div>` : ''}
+            ${d.category ? `<div style="font-size:11px;color:var(--accent2);letter-spacing:.1em">${d.category}</div>` : ''}
+            ${statsHtml ? `<div class="ig-stats">${statsHtml}</div>` : ''}
+          </div>
+        </div>` +
+        row('Profile URL', `<a href="${d.profile_url}" target="_blank">${d.profile_url} ↗</a>`) +
+        row('Account Type', d.is_private ? '🔒 PRIVATE' : '🌐 PUBLIC') +
+        row('Verified', flag(d.verified, 'VERIFIED ✓','NOT VERIFIED')) +
+        row('Business Acct', flag(d.is_business, 'YES','NO')) +
+        (d.external_url ? row('External URL', `<a href="${d.external_url}" target="_blank">${d.external_url} ↗</a>`) : '') +
+        (d.meta_description ? row('Bio/Description', strip(d.meta_description).substring(0,220)+'…') : '');
+
+      cont.innerHTML += card('ig','📸','INSTAGRAM OSINT', d.is_private?'PRIVATE':'PUBLIC', d.is_private?'bw':'bs', html);
+      openCard('ig');
+    } else {
+      log(`Instagram: ${data.ig_note || 'not found'}`, 'w');
+      cont.innerHTML += card('ig','📸','INSTAGRAM OSINT','NOT FOUND','bl',
+        `<div class="crow"><span class="cval" style="color:var(--dim)">${data.ig_note||'Could not retrieve profile.'}</span></div>`);
+    }
+  }
+
+  // ── BREACH CHECK ──
+  if (data.breaches !== undefined) {
+    const bs = data.breaches;
+    log(`Breach check: ${bs.length} breach(es) found`, bs.length?'d':'s');
+    const note = data.breach_note ? `<div class="crow"><span class="cval" style="color:var(--dim)">${data.breach_note}</span></div>` : '';
+    const bhtml = note || (bs.length === 0
+      ? `<div class="crow"><span class="cval" style="color:var(--accent2)">✓ No breaches found for this email.</span></div>`
+      : bs.map(b => `
+        <div class="bcard">
+          <div class="bname">⚠ ${b.Name}</div>
+          <div class="bdetail">
+            Date: <span>${b.BreachDate||'Unknown'}</span> &nbsp;·&nbsp;
+            Compromised: <span>${(b.DataClasses||[]).join(', ')}</span>
+            <div style="margin-top:5px">${strip(b.Description||'').substring(0,200)}…</div>
+          </div>
+        </div>`).join(''));
+    cont.innerHTML += card('breach','🔴','BREACH CHECK', bs.length?`${bs.length} BREACH${bs.length>1?'ES':''}`:'CLEAN', bs.length?'bd':'bs', bhtml);
+    if (bs.length) openCard('breach');
+  }
+
+  // ── DOMAIN WHOIS ──
+  if (data.whois_data !== undefined) {
+    if (data.whois_data) {
+      const d = data.whois_data;
+      log(`WHOIS: ${d.domain} registered via ${d.registrar}`, 'i');
+      const html =
+        row('Domain', d.domain) +
+        row('Registrar', d.registrar) +
+        row('Registered', d.created) +
+        row('Expires', d.expires) +
+        row('Last Updated', d.updated) +
+        row('Organisation', d.org) +
+        row('Country', d.country) +
+        row('Nameservers', d.nameservers.slice(0,4).join('<br>') || 'Unknown') +
+        row('Contact Emails', d.emails.join(', ') || 'Privacy Protected') +
+        row('Status', d.status.slice(0,2).join('<br>') || 'Unknown');
+      cont.innerHTML += card('whois','🔍','DOMAIN WHOIS','FOUND','bi', html);
+      openCard('whois');
+    } else {
+      log(`WHOIS: ${data.whois_note || 'failed'}`, 'w');
+      cont.innerHTML += card('whois','🔍','DOMAIN WHOIS','N/A','bl',
+        `<div class="crow"><span class="cval" style="color:var(--dim)">${data.whois_note||'Enter a domain to run WHOIS.'}</span></div>`);
+    }
+  }
+
+  // ── USERNAME HUNT ──
+  if (data.usernames !== undefined) {
+    const found = data.usernames.filter(u=>u.found);
+    log(`Username hunt: ${found.length} platform(s) with match`, found.length?'w':'s');
+    const html =
+      `<div style="font-size:12px;color:var(--dim);margin-bottom:12px">Found on <span style="color:var(--accent2)">${found.length}</span> / ${data.usernames.length} platforms.</div>
+      <div class="ugrid">${data.usernames.map(u=>`
+        <div class="uitem ${u.found?'found':'nope'}">
+          <span>${u.platform}</span>
+          ${u.found ? `<a href="${u.url}" target="_blank" style="color:inherit;font-size:10px">↗ FOUND</a>` : '<span style="font-size:10px">—</span>'}
+        </div>`).join('')}</div>`;
+    cont.innerHTML += card('username','👤','USERNAME HUNT', found.length?`${found.length} FOUND`:'CLEAN', found.length?'bw':'bs', html);
+  }
+
+  // ── DATA BROKERS ──
+  if (data.brokers !== undefined) {
+    log(`Data brokers: ${data.brokers.length} sites listed`, 'i');
+    const modeLabel = mode === 'shred';
+    const html = `<div style="font-size:12px;color:var(--dim);margin-bottom:12px">${modeLabel?'Direct removal links for each data broker:':'These sites may list your personal information:'}</div>` +
+      data.brokers.map(b=>`
+        <div class="rlink">
+          <div><div class="rlink-name">${b.name}</div><div class="rlink-cat">${b.category}</div></div>
+          <a href="${b.url}" target="_blank">${modeLabel?'🔥 REMOVE':'🔍 CHECK'} ↗</a>
+        </div>`).join('');
+    cont.innerHTML += card('broker','🗂','DATA BROKERS',`${data.brokers.length} SITES`,'bi', html);
+  }
+
+  // ── WEB FOOTPRINT ──
+  if (data.web_results !== undefined) {
+    const wr = data.web_results;
+    log(`Web footprint: ${wr.length} result(s)`, 'i');
+    const note = data.web_note ? `<div class="crow"><span class="cval" style="color:var(--dim)">${data.web_note}</span></div>` : '';
+    const html = note || (wr.length === 0
+      ? `<div class="crow"><span class="cval" style="color:var(--dim)">No public web results found.</span></div>`
+      : wr.map(r=>`<div class="witem"><div class="wtitle"><a href="${r.url}" target="_blank">${r.title}</a></div><div class="wsnip">${r.snippet}</div><div class="wurl">${r.url}</div></div>`).join(''));
+    cont.innerHTML += card('web','🌐','WEB FOOTPRINT',`${wr.length} RESULTS`,'bi', html);
+  }
+}
+
+function showErr(msg) { const e=document.getElementById('errmsg'); e.textContent=msg; e.classList.add('show'); }
+function hideErr() { document.getElementById('errmsg').classList.remove('show'); }
+</script>
+</body>
+</html>
